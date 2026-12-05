@@ -1,182 +1,171 @@
-/*=============== SHOW MENU ===============*/
-const navMenu = document.getElementById('nav-menu'),
-      navToggle = document.getElementById('nav-toggle'),
-      navClose = document.getElementById('nav-close')
-
-/*===== MENU SHOW =====*/
-/* Validate if constant exists */
-if(navToggle){
-    navToggle.addEventListener('click', () =>{
-        navMenu.classList.add('show-menu')
-    })
+﻿const navMenu = document.getElementById("nav-menu");
+const navToggle = document.getElementById("nav-toggle");
+const navClose = document.getElementById("nav-close");
+const mobile = window.matchMedia("(max-width: 1022px)");
+function setMenu(open, returnFocus = false) {
+  navMenu.classList.toggle("show-menu", open);
+  navToggle.setAttribute("aria-expanded", String(open));
+  navMenu.inert = mobile.matches && !open;
+  if (returnFocus) navToggle.focus();
 }
+navToggle.addEventListener("click", () => {
+  setMenu(true);
+  navMenu.querySelector("a").focus();
+});
+navClose.addEventListener("click", () => setMenu(false, true));
+navMenu.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setMenu(false, true);
+});
+document
+  .querySelectorAll(".nav__link")
+  .forEach((link) =>
+    link.addEventListener("click", () => setMenu(false, mobile.matches)),
+  );
+mobile.addEventListener("change", () => setMenu(false));
+setMenu(false);
 
-/*===== MENU HIDDEN =====*/
-/* Validate if constant exists */
-if(navClose){
-    navClose.addEventListener('click', () =>{
-        navMenu.classList.remove('show-menu')
-    })
+const themeButton = document.getElementById("theme-button");
+function updateTheme() {
+  const dark = document.body.classList.contains("dark-theme");
+  themeButton.classList.toggle("ri-sun-line", dark);
+  themeButton.setAttribute("aria-pressed", String(dark));
+  themeButton.setAttribute(
+    "aria-label",
+    dark ? "Switch to light theme" : "Switch to dark theme",
+  );
 }
-
-/*=============== REMOVE MENU MOBILE ===============*/
-const navLink = document.querySelectorAll('.nav__link')
-
-const linkAction = () =>{
-    const navMenu = document.getElementById('nav-menu')
-    // When we click on each nav__link, we remove the show-menu class
-    navMenu.classList.remove('show-menu')
+try {
+  document.body.classList.toggle(
+    "dark-theme",
+    localStorage.getItem("selected-theme") === "dark",
+  );
+} catch (_) {
+  /* Storage may be disabled. */
 }
-navLink.forEach(n => n.addEventListener('click', linkAction))
+updateTheme();
+themeButton.addEventListener("click", () => {
+  document.body.classList.toggle("dark-theme");
+  updateTheme();
+  try {
+    localStorage.setItem(
+      "selected-theme",
+      document.body.classList.contains("dark-theme") ? "dark" : "light",
+    );
+  } catch (_) {
+    /* Theme still works for this visit. */
+  }
+});
 
-/*=============== SWIPER PROJECTS ===============*/
-// let swiperProjects = new Swiper(".projects__container", {
-//     loop: true,
-//     spaceBetween: 24,
-
-//     cssMode: true,
-//     navigation: {
-//       nextEl: ".swiper-button-next",
-//       prevEl: ".swiper-button-prev",
-//     },
-//     pagination: {
-//       el: ".swiper-pagination",
-//     },
-//     breakpoints: {
-//         1200: {
-//           slidesPerView: 2,
-//           spaceBetween: -56,
-//         }, 
-//     },
-//   });
-
-/*=============== SWIPER TESTIMONIAL ===============*/
-
-
-/*=============== EMAIL JS ===============*/
-const contactForm = document.getElementById('contact-form'),
-      contactName = document.getElementById('contact-name'),
-      contactEmail = document.getElementById('contact-email'),
-      contactProject = document.getElementById('contact-project'),
-      contactMessage = document.getElementById('contact-message')
-
-const sendEmail = (e) =>{
-  e.preventDefault()
-
-  //Check if the field has a value
-  if(contactName.value === '' || contactEmail.value === '' || contactProject.value === ''){
-   //Add and remove color  
-   contactMessage.classList.remove('color-blue')
-   contactMessage.classList.add('color-red') 
-
-   //show message  
-   contactMessage.textContent = 'Write all the input fields 📩'
-   }else{
-   //serviceID - templateID - #form - publickey
-    emailjs.sendForm('service_bp17b9a', 'template_cfhahf2', '#contact-form', '9Cecq1TpWN6LcFG3t')
-    .then(() =>{
-      //show message and add color
-      contactMessage.classList.add('color-blue')
-      contactMessage.textContent = 'Message sent ✅'
-
-      //Remove message after five seconds
-      setTimeout(() => {
-        contactMessage.textContent = ''
-         //(property) Node.textContent: string | null
-      }, 5000)
-     }, (error) => {
-       alert('OOPS! SOMRTHING HAS FAILED...', error)
-     })
-
-    //To clear the input field
-    contactName.value = ''
-    contactEmail.value = ''
-    contactProject.value = ''
+// Only fixed event names are recorded. Form content is never sent to analytics.
+function track(eventName) {
+  if (
+    /^G-[A-Z0-9]+$/.test(window.portfolioAnalyticsId || "") &&
+    typeof window.gtag === "function"
+  ) {
+    window.gtag("event", eventName);
   }
 }
-contactForm.addEventListener('submit', sendEmail)
-/*=============== SCROLL SECTIONS ACTIVE LINK ===============*/
-const sections = document.querySelectorAll('section[id]')
-    
-const scrollActive = () =>{
-  	const scrollY = window.pageYOffset
+document
+  .querySelectorAll("[data-event]")
+  .forEach((link) =>
+    link.addEventListener("click", () => track(link.dataset.event)),
+  );
+document.querySelectorAll("[data-service]").forEach((link) =>
+  link.addEventListener("click", () => {
+    document.getElementById("contact-service").value = link.dataset.service;
+  }),
+);
 
-	sections.forEach(current =>{
-		const sectionHeight = current.offsetHeight,
-			  sectionTop = current.offsetTop - 58,
-			  sectionId = current.getAttribute('id'),
-			  sectionsClass = document.querySelector('.nav__menu a[href*=' + sectionId + ']')
+const form = document.getElementById("contact-form");
+const submitButton = document.getElementById("contact-submit");
+const statusMessage = document.getElementById("contact-message");
+const nameInput = document.getElementById("contact-name");
+const projectInput = document.getElementById("contact-project");
+let sending = false;
+submitButton.disabled = false;
+[nameInput, projectInput].forEach((input) =>
+  input.addEventListener("input", () => input.setCustomValidity("")),
+);
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (sending) return;
+  nameInput.setCustomValidity(
+    nameInput.value.trim() ? "" : "Please enter your name.",
+  );
+  projectInput.setCustomValidity(
+    projectInput.value.trim().length >= 10
+      ? ""
+      : "Please share at least 10 characters about your project.",
+  );
+  if (!form.reportValidity()) return;
+  if (document.getElementById("contact-website").value) {
+    statusMessage.textContent =
+      "Unable to submit this form. Please use the email link instead.";
+    return;
+  }
+  const service = document.getElementById("contact-service");
+  // Keep the existing EmailJS template variables, including user_project.
+  document.getElementById("contact-payload").value =
+    `Service: ${service.options[service.selectedIndex].text}\nTimeline: ${document.getElementById("contact-timeline").value.trim() || "Not specified"}\n\n${projectInput.value.trim()}`;
+  sending = true;
+  submitButton.disabled = true;
+  submitButton.textContent = "Sending enquiry...";
+  form.setAttribute("aria-busy", "true");
+  statusMessage.textContent = "Sending your project enquiry...";
+  try {
+    if (!window.emailjs) throw new Error("Email provider unavailable");
+    const response = await window.emailjs.sendForm(
+      "service_bp17b9a",
+      "template_cfhahf2",
+      form,
+      "9Cecq1TpWN6LcFG3t",
+    );
+    if (response.status !== 200)
+      throw new Error("Email provider did not accept the request");
+    statusMessage.textContent =
+      "Thank you. Your project enquiry has been sent.";
+    track("contact_form_success");
+    form.reset();
+  } catch (_) {
+    statusMessage.textContent =
+      "Your enquiry could not be sent. Your details are still here. Please try again, or email lekomoe@gmail.com using the link alongside the form.";
+  } finally {
+    sending = false;
+    submitButton.disabled = false;
+    submitButton.textContent = "Send project enquiry";
+    form.removeAttribute("aria-busy");
+  }
+});
 
-		if(scrollY > sectionTop && scrollY <= sectionTop + sectionHeight){
-			sectionsClass.classList.add('active-link')
-		}else{
-			sectionsClass.classList.remove('active-link')
-		}                                                    
-	})
+function updateScroll() {
+  document
+    .getElementById("scroll-up")
+    .classList.toggle("show-scroll", window.scrollY >= 350);
+  document
+    .getElementById("header")
+    .classList.toggle("bg-header", window.scrollY >= 50);
+  document.querySelectorAll(".nav__link").forEach((link) => {
+    const section = document.querySelector(link.getAttribute("href"));
+    const active =
+      window.scrollY >= section.offsetTop - 100 &&
+      window.scrollY < section.offsetTop + section.offsetHeight - 100;
+    link.classList.toggle("active-link", active);
+    if (active) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
 }
-window.addEventListener('scroll', scrollActive)
-
-/*=============== SHOW SCROLL UP ===============*/ 
-const scrollUp = () =>{
-	const scrollUp = document.getElementById('scroll-up')
-    // When the scroll is higher than 350 viewport height, add the show-scroll class to the a tag with the scrollup class
-	this.scrollY >= 350 ? scrollUp.classList.add('show-scroll')
-						: scrollUp.classList.remove('show-scroll')
+window.addEventListener("scroll", updateScroll, { passive: true });
+updateScroll();
+if (
+  typeof ScrollReveal === "function" &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+) {
+  const sr = ScrollReveal({
+    origin: "top",
+    distance: "60px",
+    duration: 1500,
+    delay: 250,
+  });
+  sr.reveal(".home__data");
+  sr.reveal(".home__portrait", { delay: 300, origin: "bottom" });
 }
-window.addEventListener('scroll', scrollUp) 
-
-/*=============== DARK LIGHT THEME ===============*/ 
-const themeButton = document.getElementById('theme-button')
-const darkTheme = 'dark-theme'
-const iconTheme = 'ri-sun-line'
-
-// Previously selected topic (if user selected)
-const selectedTheme = localStorage.getItem('selected-theme')
-const selectedIcon = localStorage.getItem('selected-icon')
-
-// We obtain the current theme that the interface has by validating the dark-theme class
-const getCurrentTheme = () => document.body.classList.contains(darkTheme) ? 'dark' : 'light'
-const getCurrentIcon = () => themeButton.classList.contains(iconTheme) ? 'ri-moon-line' : 'ri-sun-line'
-
-// We validate if the user previously chose a topic
-if (selectedTheme) {
-  // If the validation is fulfilled, we ask what the issue was to know if we activated or deactivated the dark
-  document.body.classList[selectedTheme === 'dark' ? 'add' : 'remove'](darkTheme)
-  themeButton.classList[selectedIcon === 'ri-moon-line' ? 'add' : 'remove'](iconTheme)
-}
-
-// Activate / deactivate the theme manually with the button
-themeButton.addEventListener('click', () => {
-    // Add or remove the dark / icon theme
-    document.body.classList.toggle(darkTheme)
-    themeButton.classList.toggle(iconTheme)
-    // We save the theme and the current icon that the user chose
-    localStorage.setItem('selected-theme', getCurrentTheme())
-    localStorage.setItem('selected-icon', getCurrentIcon())
-})
-
-/*=============== CHANGE BACKGROUND HEADER ===============*/
-const scrollHeader = () =>{
-  const header = document.getElementById('header')
-  // When the scroll is greater than 50 viewport height, add the scroll-header class to the header tag
-  this.scrollY >= 50 ? header.classList.add('bg-header')
-                     : header.classList.remove('bg-header')
-}
-window.addEventListener('scroll', scrollHeader)
-
-/*=============== SCROLL REVEAL ANIMATION ===============*/
-const sr = ScrollReveal({
-  origin: 'top',
-  distance: '60px',
-  duration: 1500,
-  delay: 250,
-  //reset: true /*Animation repeat*/
-})
-
-sr.reveal(`.home__data`)
-//sr.reveal(`.home__data, .projects__container, .footer__container`)
-sr.reveal(`.home__info div`, {delay: 300, origin: `bottom`, inteval: 100})  
-//sr.reveal(`.skills__content:nth-child(1), .contact__content:nth-child(1)`, {origin: `left`})  
-//sr.reveal(`.skills__content:nth-child(2), .contact__content:nth-child(2)`, {origin: `right`})  
-//sr.reveal(`.qualification__content, .services__card`, {interval: 100})  
-
